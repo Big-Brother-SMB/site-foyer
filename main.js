@@ -15,11 +15,15 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3001;
 
 // --- 1. GESTION DES CHEMINS PERSISTANTS (Local vs PM2 /current) ---
-const persistentDir = path.resolve(__dirname, '..');
+const isDeployedCurrent = path.basename(__dirname) === 'current';
+const persistentDir = isDeployedCurrent
+    ? path.resolve(__dirname, '..')
+    : __dirname;
 
+const localCodePath = path.join(__dirname, 'code.json');
 const codePath = process.env.CODE_JSON_PATH
     ? path.resolve(process.env.CODE_JSON_PATH)
-    : path.join(persistentDir, 'code.json');
+    : (fs.existsSync(localCodePath) ? localCodePath : path.resolve(__dirname, '..', 'code.json'));
 
 const dbPath = process.env.DB_PATH
     ? path.resolve(process.env.DB_PATH)
