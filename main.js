@@ -6,6 +6,7 @@ const cookieParser = require('cookie-parser');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 const fs = require('fs');
+const {apps} = require("./ecosystem.config");
 
 const app = express();
 const server = http.createServer(app);
@@ -14,14 +15,15 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3001;
 
 // --- 1. GESTION DES CHEMINS PERSISTANTS (Local vs PM2 /current) ---
-const isDeployedInCurrent = path.basename(__dirname) === 'current';
-const persistentDir = isDeployedInCurrent ? path.resolve(__dirname, '..') : __dirname;
+const persistentDir = path.resolve(__dirname, '..');
 
-const codePath = fs.existsSync(path.join(__dirname, 'code.json'))
-    ? path.join(__dirname, 'code.json')
+const codePath = process.env.CODE_JSON_PATH
+    ? path.resolve(process.env.CODE_JSON_PATH)
     : path.join(persistentDir, 'code.json');
 
-const dbPath = path.join(persistentDir, 'main.db');
+const dbPath = process.env.DB_PATH
+    ? path.resolve(process.env.DB_PATH)
+    : path.join(persistentDir, 'main.db');
 
 let config = {
     address: `http://localhost:${PORT}`,
@@ -31,10 +33,14 @@ let config = {
 };
 
 if (fs.existsSync(codePath)) {
-    config = { ...config, ...JSON.parse(fs.readFileSync(codePath, 'utf8')) };
-    console.log(`[Config] code.json chargé depuis : ${codePath}`);
+    try {
+        const rawConfig = JSON.parse(fs.readFileSync(codePath, 'utf8'));
+        config = { ...config, ...rawConfig };
+    } catch (err) {
+        console.error(`[ERREUR] Impossible de lire ${codePath} :`, err.message);
+    }
 } else {
-    console.warn(`[Config] Attention : code.json introuvable (${codePath}). Seul le mode test fonctionnera.`);
+    console.error(`[ERREUR] code.json introuvable ici : ${codePath}`);
 }
 
 // --- 2. INITIALISATION DE LA BASE DE DONNÉES SQLITE ---

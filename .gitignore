@@ -37,6 +37,7 @@ pids/
 *.iml
 *.ipr
 *.iws
+skills/
 out/
 cmake-build-*/
 
